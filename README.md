@@ -1,58 +1,58 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CRM API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+![Tests](https://github.com/hajaj-Murad-M-2001/crm-system/actions/workflows/tests.yml/badge.svg)
 
-## About Laravel
+REST API built with Laravel for managing companies, contacts and a sales pipeline, with reports.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Features
+- Token authentication (Laravel Sanctum)
+- Companies, contacts and deals CRUD
+- Sales pipeline: lead, qualified, proposal, negotiation, won / lost
+- Activity log per deal (note, call, email)
+- Reports: value by stage, win rate, open pipeline value
+- Authorization with Policies; users only access their own data
+- Feature tests with Pest
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Design decisions
+- **Pipeline rules live in the `DealStage` enum** (`allowedTransitions()`): stages cannot be skipped and closed deals cannot be reopened.
+- **`stage` is not mass-assignable**; it changes only through a dedicated endpoint.
+- **IDOR protection:** company and contact IDs are validated against the authenticated user.
+- **Reports are aggregated in the database** (`SUM` / `GROUP BY`); money is `decimal(12,2)`.
+- A company with deals cannot be deleted (`409`).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tech Stack
+Laravel 13, PHP 8.4+, MySQL, Sanctum, Pest
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+## Installation
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/hajaj-Murad-M-2001/crm-system.git
+cd crm-system
+composer install
+cp .env.example .env
+php artisan key:generate
+# configure MySQL in .env
+php artisan migrate
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## API Endpoints
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/register, /api/login, /api/logout | Auth |
+| GET/POST | /api/companies | List / Create |
+| GET/PUT/DELETE | /api/companies/{id} | Show / Update / Delete |
+| GET/POST | /api/contacts | List / Create |
+| GET/PUT/DELETE | /api/contacts/{id} | Show / Update / Delete |
+| GET/POST | /api/deals | List (`?stage=`, `?company_id=`, `?min_value=`) / Create |
+| GET/PUT/DELETE | /api/deals/{id} | Show / Update / Delete |
+| PATCH | /api/deals/{id}/stage | Move through the pipeline |
+| POST | /api/deals/{id}/activities | Log an activity |
+| GET | /api/reports/pipeline | Totals by stage |
+| GET | /api/reports/conversion | Win rate and open pipeline value |
 
-## Contributing
+All requests need `Accept: application/json`; protected routes need `Authorization: Bearer <token>`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Testing
+```bash
+php artisan test
+```
